@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkItDown — Μετατροπέας αρχείων σε Markdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f8f6;
+      --surface: #ffffff;
+      --surface2: #f3f2ef;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.2);
+      --text: #1a1a18;
+      --text2: #6b6b66;
+      --text3: #a8a8a3;
+      --accent: #1a1a18;
+      --danger-bg: #fff0ef;
+      --danger-border: rgba(210,60,40,0.25);
+      --danger-text: #c02a1a;
+      --success-bg: #f0faf3;
+      --success-border: rgba(30,140,60,0.2);
+      --success-text: #1a7a38;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413;
+        --surface: #1e1e1c;
+        --surface2: #252523;
+        --border: rgba(255,255,255,0.1);
+        --border2: rgba(255,255,255,0.2);
+        --text: #ededea;
+        --text2: #8c8c88;
+        --text3: #555552;
+        --accent: #ededea;
+        --danger-bg: #2a1210;
+        --danger-border: rgba(210,80,60,0.3);
+        --danger-text: #f08070;
+        --success-bg: #0e1e12;
+        --success-border: rgba(60,180,90,0.25);
+        --success-text: #60c878;
+      }
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 2.5rem;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      background: var(--text);
+      color: var(--bg);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .app-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .version-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border2);
+      color: var(--text2);
+      letter-spacing: 0.3px;
+      align-self: flex-end;
+      margin-bottom: 2px;
+    }
+
+    .tagline {
+      font-size: 15px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    /* Formats */
+    .formats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 1.5rem;
+    }
+
+    .fmt {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border);
+      color: var(--text2);
+      background: var(--surface);
+    }
+
+    /* Drop zone */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-lg);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      background: var(--surface);
+      margin-bottom: 1rem;
+    }
+
+    .dropzone:hover,
+    .dropzone.over {
+      border-color: var(--text);
+      background: var(--surface2);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dz-icon {
+      font-size: 36px;
+      color: var(--text3);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .dz-main {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .dz-sub {
+      font-size: 13px;
+      color: var(--text3);
+    }
+
+    /* File info */
+    .file-info {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+    }
+
+    .file-info.show { display: flex; }
+
+    .fi-icon {
+      font-size: 22px;
+      color: var(--text2);
+      flex-shrink: 0;
+    }
+
+    .fi-name {
+      font-size: 14px;
+      font-weight: 500;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fi-size {
+      font-size: 12px;
+      color: var(--text3);
+      flex-shrink: 0;
+    }
+
+    .fi-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text3);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.15s;
+    }
+
+    .fi-remove:hover { color: var(--text); }
+
+    /* Convert button */
+    .convert-btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 500;
+      font-family: 'Syne', sans-serif;
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .convert-btn:hover:not(:disabled) { background: var(--surface2); }
+    .convert-btn:active:not(:disabled) { transform: scale(0.99); }
+
+    .convert-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Messages */
+    .msg {
+      display: none;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-top: 1rem;
+      font-size: 14px;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .msg.show { display: flex; }
+
+    .msg.error {
+      background: var(--danger-bg);
+      border: 0.5px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .msg.success {
+      background: var(--success-bg);
+      border: 0.5px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Output */
+    .output {
+      display: none;
+      margin-top: 2rem;
+    }
+
+    .output.show { display: block; }
+
+    .output-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .output-label {
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text2);
+    }
+
+    .out-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .out-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      padding: 6px 13px;
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .out-btn:hover {
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .md-box {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat {
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text3);
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* Divider */
+    .divider {
+      height: 0.5px;
+      background: var(--border);
+      margin: 2.5rem 0;
+    }
+
+    /* Instructions */
+    .instructions {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+    }
+
+    .inst-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inst-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inst-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 0.5px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-text {
+      font-size: 14px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .step-text code {
+      background: var(--surface2);
+      border: 0.5px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 13px;
+      padding: 9px 20px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Scrollbar */
+    .md-box::-webkit-scrollbar { width: 6px; }
+    .md-box::-webkit-scrollbar-track { background: transparent; }
+    .md-box::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo"><i class="ti ti-markdown"></i></div>
+      <span class="app-name">MarkItDown</span>
+      <span class="version-badge">v0.1.6</span>
+    </div>
+    <p class="tagline">Μετατροπέας αρχείων σε Markdown. Powered by <a href="https://github.com/microsoft/markitdown" target="_blank" style="color:inherit">microsoft/markitdown</a>.</p>
+  </div>
+
+  <div class="formats">
+    <span class="fmt">PDF</span>
+    <span class="fmt">Word</span>
+    <span class="fmt">PowerPoint</span>
+    <span class="fmt">Excel</span>
+    <span class="fmt">CSV</span>
+    <span class="fmt">JSON</span>
+    <span class="fmt">XML</span>
+    <span class="fmt">HTML</span>
+    <span class="fmt">Εικόνα</span>
+    <span class="fmt">Audio</span>
+    <span class="fmt">ZIP</span>
+    <span class="fmt">EPub</span>
+    <span class="fmt">+ άλλα</span>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput"
+      accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.json,.xml,.html,.htm,.txt,.md,.jpg,.jpeg,.png,.gif,.webp,.mp3,.wav,.zip,.epub,.odt,.rtf" />
+    <i class="ti ti-cloud-upload dz-icon"></i>
+    <p class="dz-main">Σύρε αρχείο εδώ</p>
+    <p class="dz-sub">ή κάνε κλικ για επιλογή</p>
+  </div>
+
+  <div class="file-info" id="fileInfo">
+    <i class="ti ti-file fi-icon" id="fileIcon"></i>
+    <span class="fi-name" id="fileName">—</span>
+    <span class="fi-size" id="fileSize">—</span>
+    <button class="fi-remove" id="clearBtn" title="Αφαίρεση">
+      <i class="ti ti-x"></i>
+    </button>
+  </div>
+
+  <button class="convert-btn" id="convertBtn" disabled>
+    <div class="spinner" id="spinner"></div>
+    <i class="ti ti-wand" id="btnIcon"></i>
+    <span id="btnLabel">Μετατροπή σε Markdown</span>
+  </button>
+
+  <div class="msg error" id="errorMsg">
+    <i class="ti ti-alert-circle" style="flex-shrink:0; font-size:18px; margin-top:1px"></i>
+    <span id="errorText">Σφάλμα</span>
+  </div>
+
+  <div class="output" id="output">
+    <div class="output-head">
+      <span class="output-label">Αποτέλεσμα</span>
+      <div class="out-actions">
+        <button class="out-btn" id="copyBtn">
+          <i class="ti ti-copy"></i> Αντιγραφή
+        </button>
+        <button class="out-btn" id="downloadBtn">
+          <i class="ti ti-download"></i> Λήψη .md
+        </button>
+      </div>
+    </div>
+    <div class="md-box" id="mdBox"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Χαρακτήρες</div><div class="stat-val" id="sChars">—</div></div>
+      <div class="stat"><div class="stat-label">Λέξεις</div><div class="stat-val" id="sWords">—</div></div>
+      <div class="stat"><div class="stat-label">Γραμμές</div><div class="stat-val" id="sLines">—</div></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="instructions">
+    <div class="inst-title"><i class="ti ti-terminal"></i> Πώς να το τρέξεις τοπικά</div>
+    <div class="inst-steps">
+      <div class="inst-step">
+        <div class="step-num">1</div>
+        <div class="step-text">Εγκατάσταση Python dependencies:<br>
+          <code>pip install markitdown[all] flask flask-cors</code>
+        </div>
+      </div>
+      <div class="inst-step">
+        <div class="step-num">2</div>
+        <div class="step-text">Βάλε τα αρχεία <code>server.py</code> και <code>index.html</code> στον ίδιο φάκελο.</div>
+      </div>
+      <div class="inst-step">
+        <div class="step-num">3</div>
+        <div class="step-text">Τρέξε τον server:<br>
+          <code>python server.py</code>
+        </div>
+      </div>
+      <div class="inst-step">
+        <div class="step-num">4</div>
+        <div class="step-text">Άνοιξε στον browser: <code>http://localhost:5000</code></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">✓ Αντιγράφηκε!</div>
+
+<script>
+  const API = 'http://localhost:5000/convert';
+
+  let file = null;
+  let markdown = '';
+  let baseName = 'output';
+
+  const $ = id => document.getElementById(id);
+
+  const EXT_ICONS = {
+    pdf: 'ti-file-type-pdf', doc: 'ti-file-type-doc', docx: 'ti-file-type-doc',
+    ppt: 'ti-file-type-ppt', pptx: 'ti-file-type-ppt',
+    xls: 'ti-file-type-xls', xlsx: 'ti-file-type-xls',
+    csv: 'ti-table', json: 'ti-braces', xml: 'ti-code',
+    html: 'ti-brand-html5', htm: 'ti-brand-html5',
+    jpg: 'ti-photo', jpeg: 'ti-photo', png: 'ti-photo', gif: 'ti-photo', webp: 'ti-photo',
+    mp3: 'ti-music', wav: 'ti-music',
+    zip: 'ti-file-zip', epub: 'ti-book', txt: 'ti-file-text', md: 'ti-markdown',
+  };
+
+  function fmt(n) { return n.toLocaleString('el-GR'); }
+
+  function bytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(1) + ' MB';
+  }
+
+  function setFile(f) {
+    file = f;
+    const ext = f.name.split('.').pop().toLowerCase();
+    baseName = f.name.replace(/\.[^.]+$/, '');
+    $('fileName').textContent = f.name;
+    $('fileSize').textContent = bytes(f.size);
+    $('fileIcon').className = `ti ${EXT_ICONS[ext] || 'ti-file'} fi-icon`;
+    $('fileInfo').classList.add('show');
+    $('convertBtn').disabled = false;
+    $('output').classList.remove('show');
+    $('errorMsg').classList.remove('show');
+  }
+
+  $('fileInput').addEventListener('change', e => { if (e.target.files[0]) setFile(e.target.files[0]); });
+
+  const dz = $('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('over');
+    if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    file = null;
+    $('fileInput').value = '';
+    $('fileInfo').classList.remove('show');
+    $('convertBtn').disabled = true;
+    $('output').classList.remove('show');
+    $('errorMsg').classList.remove('show');
+  });
+
+  $('convertBtn').addEventListener('click', async () => {
+    if (!file) return;
+
+    $('spinner').style.display = 'block';
+    $('btnIcon').style.display = 'none';
+    $('btnLabel').textContent = 'Μετατροπή...';
+    $('convertBtn').disabled = true;
+    $('errorMsg').classList.remove('show');
+    $('output').classList.remove('show');
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+
+      const res = await fetch(API, { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (!res.ok || data.error) throw new Error(data.error || 'Άγνωστο σφάλμα');
+
+      markdown = data.markdown;
+      $('mdBox').textContent = markdown;
+      $('sChars').textContent = fmt(data.chars);
+      $('sWords').textContent = fmt(data.words);
+      $('sLines').textContent = fmt(data.lines);
+      $('output').classList.add('show');
+
+    } catch (err) {
+      $('errorText').textContent = err.message.includes('fetch')
+        ? 'Δεν μπορώ να συνδεθώ στον server. Τρέχει το python server.py;'
+        : err.message;
+      $('errorMsg').classList.add('show');
+    } finally {
+      $('spinner').style.display = 'none';
+      $('btnIcon').style.display = '';
+      $('btnLabel').textContent = 'Μετατροπή σε Markdown';
+      $('convertBtn').disabled = false;
+    }
+  });
+
+  $('copyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(markdown).then(() => {
+      const t = $('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    });
+  });
+
+  $('downloadBtn').addEventListener('click', () => {
+    const blob = new Blob([markdown], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = baseName + '.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+</script>
+</body>
+</html>
